@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.3 — 2026-11-29
+
+### Changed
+
+- The OpenAPI examples of channel identifiers read `example-store`, a neutral name.
+
 ## 2.3.2 — 2026-11-29
 
 - **Module versions of every installed distribution.** A module without `__version__` now reports the version of the
