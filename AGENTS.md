@@ -64,6 +64,8 @@ Layer rule: `API → Services → Models → DB`. No ORM in views.
   Do NOT call `scan_modules()` from `AppConfig.ready()` — ready() fires before tables exist.
 - Auto-detected fields (`has_*`, label, version) are overwritten on every scan; admin-controlled
   fields (`enabled_in_cms`, `display_order`, `config`) are set on first create and preserved.
+- `version`: `__version__` first, then the installed distribution's metadata (`packages_distributions()`, editable
+  installs via `direct_url.json`), else `""`; the metadata is cached per process (`docs/index.md` § Module Version).
 - Modules removed from INSTALLED_APPS get `is_active=False`, never deleted — config survives re-adding.
 - Consumers of `config_service.get_config_value()` should guard with `try/except ImportError`.
 - Cache invalidation is version-bumping via post_save/post_delete signals; all signals carry `dispatch_uid`.
