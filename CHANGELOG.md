@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.3.2 — 2026-11-29
 
 - **Module versions of every installed distribution.** A module without `__version__` now reports the version of the
   distribution that installed it, whatever that distribution is called (`entirius-django-pim` ships `django_pim`),
