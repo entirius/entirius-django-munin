@@ -21,7 +21,7 @@ class ConfigCheckRow(BaseModel):
     title: str = Field(description="English one-liner; empty when configured", examples=["SMTP not configured"])
     detail: str = Field(description="What is wrong and what to set", examples=["Add a complete entry."])
     fix_url: str = Field(description="Where it is fixed: absolute docs URL or a CMS path", examples=["https://…"])
-    scope: str = Field(description="Channel idx for channel-bound checks, else empty", examples=["default-europe"])
+    scope: str = Field(description="Channel idx for channel-bound checks, else empty", examples=["example-store"])
     probe: bool = Field(
         description="Found by a live probe (only in `health/check/`); a plain `health/` read never repeats it",
         examples=[False],
