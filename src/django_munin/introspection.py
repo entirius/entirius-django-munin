@@ -4,10 +4,14 @@
 
 """Module structure introspection — pure functions that detect capabilities from AppConfig."""
 
+import functools
 import importlib
 import importlib.metadata
+import json
 import pkgutil
 from pathlib import Path
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from django.apps import AppConfig
 from django.contrib import admin
@@ -92,7 +96,7 @@ def detect_has_fixtures(app: AppConfig) -> bool:
 
 
 def detect_version(app: AppConfig) -> str:
-    # Try module __version__ attribute
+    """The module's `__version__`, else the version of the installed distribution that ships it, else ""."""
     try:
         mod = importlib.import_module(app.name)
         version = getattr(mod, "__version__", None)
@@ -100,16 +104,48 @@ def detect_version(app: AppConfig) -> str:
             return str(version)
     except (ImportError, Exception):
         pass
-    # Try importlib.metadata
-    package_name = app.name.replace("_", "-")
     try:
+        dist_name = _distribution_name(app)
         # version() returns None when dist-info METADATA has no Version field
-        version = importlib.metadata.version(package_name)
-        if version:
-            return version
-    except importlib.metadata.PackageNotFoundError:
-        pass
-    return ""
+        return (importlib.metadata.version(dist_name) or "") if dist_name else ""
+    except Exception:  # unknown stays empty: a broken dist-info must not stop discovery
+        return ""
+
+
+def _distribution_name(app: AppConfig) -> str | None:
+    """The distribution that installed the app's top-level package: from its RECORD, else an editable project."""
+    names = set(_distributions_by_package().get(app.name.partition(".")[0], []))
+    if len(names) == 1:
+        return names.pop()
+    app_path = Path(app.path).resolve()
+    return next((name for root, name in _editable_roots() if app_path.is_relative_to(root)), None)
+
+
+@functools.cache
+def _distributions_by_package() -> dict[str, list[str]]:
+    # One metadata scan per process: detection runs at discovery (post_migrate, discover_modules), never per request.
+    return importlib.metadata.packages_distributions()
+
+
+@functools.cache
+def _editable_roots() -> tuple[tuple[Path, str], ...]:
+    """(project directory, distribution name) of every editable install, the most specific directory first."""
+    roots = [
+        (root, dist.metadata["Name"]) for dist in importlib.metadata.distributions() if (root := _editable_root(dist))
+    ]
+    return tuple(sorted(roots, key=lambda entry: len(entry[0].parts), reverse=True))
+
+
+def _editable_root(dist: importlib.metadata.Distribution) -> Path | None:
+    """The project directory of an editable install (PEP 610 `direct_url.json`), None for any other install."""
+    try:
+        direct_url = json.loads(dist.read_text("direct_url.json") or "{}")
+    except ValueError:
+        return None
+    url = urlparse(direct_url.get("url", ""))
+    if not direct_url.get("dir_info", {}).get("editable") or url.scheme != "file":
+        return None
+    return Path(url2pathname(url.path)).resolve()
 
 
 def introspect_module(app: AppConfig) -> dict:

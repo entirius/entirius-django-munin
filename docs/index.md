@@ -16,6 +16,20 @@ django-munin is the platform's module registry. It scans `INSTALLED_APPS` for Vo
 - Runs automatically after every `migrate` via a `post_migrate` receiver (since 1.1.0); manual re-scan via `manage.py discover_modules`
 - Serves runtime key-value configuration (`ConfigEntry`) for admins
 
+## Module Version
+
+Each `Module` row carries the module's `version`, detected on every scan in this order:
+
+1. the package's `__version__`, when it sets one (a mounted development clone can report its own version this way);
+2. the version of the installed distribution that ships the package — found through
+   `importlib.metadata.packages_distributions()`, so the distribution name does not have to follow the import name
+   (`django_pim` → `entirius-django-pim`), and for an editable install through its PEP 610 `direct_url.json` (the
+   project directory that holds the package; the most specific one wins);
+3. an empty string — never an error.
+
+The metadata is read once per process, at discovery (`post_migrate`, `discover_modules`); API reads serve the stored
+row. The CMS gates newer screens on this field (`isModuleAtLeast`), and an empty version keeps them locked.
+
 ## API Surface
 
 Prefix `/api/munin/v2/`:
