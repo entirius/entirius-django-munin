@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.2 — 2026-11-29
+
+- **Module versions of every installed distribution.** A module without `__version__` now reports the version of the
+  distribution that installed it, whatever that distribution is called (`entirius-django-pim` ships `django_pim`),
+  editable installs included; before, only a distribution named `django-<x>` was found, so most platform modules
+  reported `version: ""` on `GET /api/munin/v2/`. `__version__` still comes first; a module that belongs to no
+  distribution still reports `""`. The installed distributions are read once per process at discovery. Schema
+  unchanged; the new values land with the next `migrate` or `manage.py discover_modules`.
+
 ## 2.3.1 — 2026-11-04
 
 - **Configuration health honors `SILENCED_SYSTEM_CHECKS`.** `GET /api/munin/v2/health/` and
